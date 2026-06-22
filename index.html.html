@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Un Mensaje Especial</title>
+    <style>
+        /* ==========================================================================
+           1. ESTILOS (CSS)
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b050f; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Canvas para los corazones de fondo */
+        #animationCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Contenedor principal centrado al inicio */
+        .main-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            max-width: 1000px;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        /* Área del Sobre */
+        .envelope-box {
+            position: absolute;
+            width: 300px;
+            height: 200px;
+            transition: all 1s ease-in-out;
+            z-index: 8;
+            cursor: pointer;
+        }
+
+        /* El Sobre */
+        .envelope {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background-color: #e6a4b4;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+
+        /* Solapa superior */
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 110px solid #f3c5c5;
+            transform-origin: top;
+            transition: transform 0.4s ease 0.2s, z-index 0.4s;
+            z-index: 10;
+        }
+
+        /* Profundidad interior del sobre */
+        .envelope::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid #f0b3c2;
+            border-right: 150px solid #f0b3c2;
+            border-bottom: 100px solid #e6a4b4;
+            border-top: 100px solid transparent;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            z-index: 9;
+        }
+
+        /* Animación de apertura de la solapa */
+        .envelope.open::before {
+            transform: rotateX(180deg);
+            z-index: 4;
+        }
+
+        /* Estilo base para las hojas (Ocultas dentro del sobre al inicio) */
+        .letter-sheet {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background-color: #fffaf0;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            z-index: 5; 
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+
+        /* HOJA 1: Más pequeña */
+        #letterSheet1 {
+            width: 320px;
+            height: 220px;
+        }
+
+        /* HOJA 2: Más grande, fondo sutilmente diferente */
+        #letterSheet2 {
+            width: 550px; 
+            height: 450px;
+            background-color: #fcf6e8;
+        }
+
+        /* Revelar hojas levemente al abrir antes de salir */
+        .main-container.reveal-sheets .letter-sheet {
+            opacity: 1;
+            transform: translate(-50%, -65%) scale(0.85);
+            z-index: 7; 
+        }
+        .main-container.reveal-sheets #letterSheet2 {
+            transform: translate(-50%, -68%) scale(0.83) rotate(-1.5deg);
+            z-index: 6;
+        }
+
+        /* ANIMACIÓN: Las hojas viajan a la derecha y toman su tamaño real */
+        .letter-sheet.slide-out {
+            left: 65% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) scale(1) rotate(0deg) !important;
+            z-index: 15 !important;
+            opacity: 1 !important;
+            border: 1px solid rgba(230, 164, 180, 0.3);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        /* Textos interiores */
+        .sheet-text {
+            color: #3a2240;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.6;
+            white-space: pre-line;
+            text-align: left;
+        }
+
+        /* Botón de acción - Ahora MUCHO MÁS CERCA del sobre */
+        .btn-container {
+            position: absolute;
+            bottom: -50px; /* Reducido de -80px a -50px */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+
+        .btn-action {
+            background: linear-gradient(45deg, #ff65a3, #ff926b);
+            border: none;
+            color: white;
+            padding: 12px 35px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 101, 163, 0.4);
+        }
+
+        .btn-action:hover {
+            transform: scale(1.05);
+            box-shadow: 0 7px 20px rgba(255, 101, 163, 0.6);
+        }
+
+        /* Adaptabilidad para dispositivos móviles */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                top: 35%;
+            }
+            .letter-sheet.slide-out {
+                left: 50% !important;
+                top: 55% !important;
+                transform: translate(-50%, 0) scale(1) !important;
+                width: 92vw !important;
+            }
+            #letterSheet1.slide-out {
+                height: 240px !important;
+            }
+            #letterSheet2.slide-out {
+                height: 380px !important;
+            }
+            .btn-container {
+                bottom: -340px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="animationCanvas"></canvas>
+
+    <div class="main-container" id="mainContainer">
+        
+        <div class="envelope-box" id="envelopeBox">
+            <div class="envelope" id="myEnvelope"></div>
+        </div>
+
+        <div class="letter-sheet" id="letterSheet1">
+            <div class="sheet-text" id="sheetText1"></div>
+        </div>
+
+        <div class="letter-sheet" id="letterSheet2">
+            <div class="sheet-text" id="sheetText2"></div>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn-action" id="actionBtn">Abrir Carta</button>
+        </div>
+    </div>
+
+    <script>
+        // --- ANIMACIÓN DE CORAZONES DE FONDO ---
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const colors = ['#ff3366', '#ff66cc', '#33ccff', '#33ff99', '#ffcc33', '#9933ff'];
+        let hearts = [];
+        let particles = [];
+
+        function drawHeart(x, y, size, color, opacity) {
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x - size / 2, y - size / 2, x - size, y + size / 3, x, y + size * 1.1);
+            ctx.bezierCurveTo(x + size, y + size / 3, x + size / 2, y - size / 2, x, y);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function Heart() {
+            this.x = Math.random() * canvas.width;
+            this.y = canvas.height + 50;
+            this.size = Math.random() * 15 + 10;
+            this.speed = Math.random() * 2 + 1.5;
+            this.color = colors[Math.floor(Math.random() * colors.length)];
+            this.explodeHeight = canvas.height * (Math.random() * 0.4 + 0.2); 
+
+            this.update = function() {
+                this.y -= this.speed;
+                this.x += Math.sin(this.y / 30) * 0.8;
+
+                if (this.y <= this.explodeHeight) {
+                    createExplosion(this.x, this.y, this.color);
+                    return false;
+                }
+                return true;
+            };
+
+            this.draw = function() {
+                drawHeart(this.x, this.y, this.size, this.color, 1);
+            };
+        }
+
+        function Particle(x, y, color) {
+            this.x = x;
+            this.y = y;
+            this.color = color;
+            this.radius = Math.random() * 3 + 1;
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 4 + 2;
+            this.vx = Math.cos(angle) * speed;
+            this.vy = Math.sin(angle) * speed;
+            this.alpha = 1;
+            this.decay = Math.random() * 0.02 + 0.015;
+
+            this.update = function() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.04; 
+                this.alpha -= this.decay;
+                return this.alpha > 0;
+            };
+
+            this.draw = function() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            };
+        }
+
+        function createExplosion(x, y, color) {
+            const count = 20; 
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (Math.random() < 0.04 && hearts.length < 20) {
+                hearts.push(new Heart());
+            }
+            hearts = hearts.filter(heart => {
+                const alive = heart.update();
+                if (alive) heart.draw();
+                return alive;
+            });
+            particles = particles.filter(p => {
+                const alive = p.update();
+                if (alive) p.draw();
+                return alive;
+            });
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+
+        // --- LÓGICA DE ANIMACIÓN COREOGRÁFICA Y TEXTOS ---
+        const actionBtn = document.getElementById('actionBtn');
+        const mainContainer = document.getElementById('mainContainer');
+        const envelopeBox = document.getElementById('envelopeBox');
+        const envelope = document.getElementById('myEnvelope');
+        
+        const sheet1 = document.getElementById('letterSheet1');
+        const sheet2 = document.getElementById('letterSheet2');
+        const txtContainer1 = document.getElementById('sheetText1');
+        const txtContainer2 = document.getElementById('sheetText2');
+
+        // Primer mensaje solitario (Hoja 1)
+        const firstMessage = "Quizá nunca encuentre las palabras perfectas para describir lo que significa tu amistad, pero cada recuerdo contigo se acerca un poco a explicarlo. 🌙✨";
+
+        // Frases acumulativas (Hoja 2)
+        const narrativePhrases = [
+            "Tu amistad ha sido una de las casualidades más bonitas que me ha regalado la vida.\n\n",
+            "✨ \"Hay personas que dejan huellas en el camino; tú has dejado luz.\"\n\n",
+            "✨ \"Gracias por estar, incluso en los días en que las palabras sobran y el silencio pesa.\"\n\n",
+            "✨ \"No todas las personas que conocemos se vuelven importantes; tú te volviste inolvidable.\"\n\n",
+            "✨ \"Tu presencia convierte los momentos simples en recuerdos valiosos.\"\n\n",
+            "✨ \"Algunas estrellas brillan en el cielo; otras caminan entre nosotros.\"\n\n",
+            "✨ \"La distancia mide kilómetros, pero nunca la importancia de una persona.\"\n\n",
+            "✨ \"Eres de esas personas que hacen sentir hogar incluso cuando están lejos.\"\n\n",
+            "✨ \"Gracias por cada sonrisa, cada conversación y cada instante compartido.\"\n\n",
+            "✨ \"Si los recuerdos fueran tesoros, muchos de los míos llevarían tu nombre.\"\n\n"
+        ];
+
+        let accumulatedText = "";
+        let phraseIndex = 0;
+
+        // Efecto Máquina de Escribir para Hoja 1 o Hoja 2
+        function typeWriterEffect(targetElement, fullText, charIndex, baseText, containerObj, callback) {
+            if (charIndex < fullText.length) {
+                targetElement.innerHTML = baseText + fullText.substring(0, charIndex + 1);
+                containerObj.scrollTop = containerObj.scrollHeight; // Auto-scroll
+                setTimeout(() => {
+                    typeWriterEffect(targetElement, fullText, charIndex + 1, baseText, containerObj, callback);
+                }, 35);
+            } else if (callback) {
+                callback();
+            }
+        }
+
+        function openLetterSequence() {
+            actionBtn.style.display = 'none'; 
+            
+            // 1. Abrir la solapa del sobre
+            envelope.classList.add('open');
+            mainContainer.classList.add('reveal-sheets');
+
+            // 2. Mover el sobre hacia la izquierda
+            setTimeout(() => {
+                if(window.innerWidth > 900) {
+                    envelopeBox.style.left = "20%";
+                } else {
+                    envelopeBox.style.transform = "translateY(-140px)";
+                }
+            }, 600);
+
+            // 3. Extraer la HOJA 1 (Pequeña) hacia la derecha
+            setTimeout(() => {
+                sheet1.classList.add('slide-out');
+                txtContainer1.innerHTML = "";
+                
+                // 4. Escribir el primer mensaje en la Hoja 1
+                setTimeout(() => {
+                    typeWriterEffect(txtContainer1, firstMessage, 0, "", sheet1, () => {
+                        
+                        // 5. Dejar leer por 4.5 segundos y luego regresar la hoja 1 al sobre
+                        setTimeout(() => {
+                            sheet1.classList.remove('slide-out'); // Regresa al sobre
+                            
+                            // 6. Una vez que la hoja 1 regresó, extraer la HOJA 2 (Grande)
+                            setTimeout(() => {
+                                sheet2.classList.add('slide-out');
+                                txtContainer2.innerHTML = "";
+                                
+                                // 7. Iniciar la secuencia de escritura acumulativa en la Hoja 2
+                                setTimeout(() => {
+                                    writeNextStoryParagraph();
+                                }, 1000);
+
+                            }, 1200); // Tiempo que tarda en guardarse la 1
+
+                        }, 4500);
+                    });
+                }, 1000);
+
+            }, 1400);
+        }
+
+        function writeNextStoryParagraph() {
+            if (phraseIndex < narrativePhrases.length) {
+                const textToType = narrativePhrases[phraseIndex];
+                
+                typeWriterEffect(txtContainer2, textToType, 0, accumulatedText, sheet2, () => {
+                    accumulatedText += textToType; // Guardamos en el acumulado definitivo
+                    phraseIndex++;
+                    
+                    // Pausa de 3.5 segundos entre frases para lectura fluida
+                    setTimeout(() => {
+                        writeNextStoryParagraph();
+                    }, 3500);
+                });
+            } else {
+                // Firma o cierre final al terminar todo el pergamino
+                setTimeout(() => {
+                    txtContainer2.innerHTML += "\n❤️ Con mucho cariño.";
+                    sheet2.scrollTop = sheet2.scrollHeight;
+                }, 1500);
+            }
+        }
+
+        // Eventos de apertura
+        actionBtn.addEventListener('click', openLetterSequence);
+        envelopeBox.addEventListener('click', openLetterSequence);
+    </script>
+</body>
+</html>
